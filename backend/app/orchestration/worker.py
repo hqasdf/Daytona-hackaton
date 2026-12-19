@@ -7,6 +7,7 @@ from app.persistence import Store
 from app.providers.errors import ProviderError
 
 from .pipeline import run_pipeline
+from .previews import Previews
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +23,7 @@ class Worker:
     def __init__(self, store: Store, settings: Settings):
         self.store = store
         self.settings = settings
+        self.previews = Previews(store)
         self.slot = asyncio.Semaphore(1)
         self.jobs: dict[str, asyncio.Task] = {}
         self.active: str | None = None
@@ -62,7 +64,7 @@ class Worker:
             try:
                 idea = self.store.project(run["project_id"])["idea"]
                 async with asyncio.timeout(600):
-                    await run_pipeline(self.store, self.settings, run, idea)
+                    await run_pipeline(self.store, self.settings, run, idea, self.previews)
             except asyncio.CancelledError:
                 status = "cancelled"
             except TimeoutError:
@@ -78,6 +80,8 @@ class Worker:
             finally:
                 self.active = None
             self.store.finish(rid, status, error)
+            if status != "succeeded":
+                await self.previews.release(rid)
 
     async def close(self) -> None:
         jobs = list(self.jobs.values())
@@ -85,4 +89,5 @@ class Worker:
             if not job.cancelling():
                 job.cancel()
         await asyncio.gather(*jobs, return_exceptions=True)
+        await self.previews.close()
         self.store.recover()

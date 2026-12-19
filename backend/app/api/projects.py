@@ -102,7 +102,8 @@ def download(request: Request, project_id: str, run_id: str, artifact_id: str):
 
 
 @router.get(RUN_PATH + "/preview")
-def preview(request: Request, project_id: str, run_id: str):
+def preview(request: Request, project_id: str, run_id: str, response: Response):
+    response.headers["Cache-Control"] = "no-store"
     return request.app.state.store.preview(project_id, run_id)
 
 
@@ -139,5 +140,5 @@ async def events(
             terminal, batch = await run_in_threadpool(read_batch, after)
 
     return StreamingResponse(stream(cursor), media_type="text/event-stream", headers={
-        "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no",
+        "Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no",
     })

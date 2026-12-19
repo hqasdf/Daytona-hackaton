@@ -1,6 +1,7 @@
 """One sequential, live StartupOS run. The worker owns run-level transitions."""
 
 import asyncio
+import json
 from io import BytesIO
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -11,13 +12,14 @@ from app.agents.developer import DeveloperAgent, DeveloperInput
 from app.agents.manager import ManagerAgent, ManagerInput
 from app.agents.product import ProductAgent, ProductInput
 from app.agents.qa import Check, QAAgent, QAInput
-from app.agents.research import ResearchAgent, ResearchInput
+from app.agents.research import ResearchAgent, ResearchInput, ResearchReport
 from app.core.config import Settings
 from app.persistence import Store
 from app.providers.errors import ProviderError
 from app.providers.execution import ExecutionProvider
 from app.providers.factory import execution_provider, llm_provider
 from app.providers.qwen import LLMResult
+from .previews import Previews
 
 
 def _archive(files: dict[str, bytes]) -> bytes:
@@ -56,9 +58,10 @@ async def _check_http(url: str, expected: bytes) -> Check:
 
 
 async def _verify(
-    store: Store, rid: str, executor: ExecutionProvider, files: dict[str, bytes]
+    store: Store, rid: str, executor: ExecutionProvider, files: dict[str, bytes], previews: Previews
 ) -> list[Check]:
     env_id = await executor.create_environment(rid)
+    retained = False
 
     async def cleanup() -> None:
         try:
@@ -86,18 +89,33 @@ async def _verify(
             preview = await executor.get_preview(env_id)
             checks.append(await _check_http(preview.url, files["index.html"]))
         store.checks(rid, [check.model_dump() for check in checks])
+        if matches and checks[-1].passed:
+            previews.publish(rid, executor, env_id, preview)
+            retained = True
         return checks
     finally:
         # Cancellation during deletion must not leave a background cleanup racing run.finish.
-        deletion = asyncio.create_task(cleanup())
-        try:
-            await asyncio.shield(deletion)
-        except asyncio.CancelledError:
-            await deletion
-            raise
+        if not retained:
+            deletion = asyncio.create_task(cleanup())
+            try:
+                await asyncio.shield(deletion)
+            except asyncio.CancelledError:
+                await deletion
+                raise
 
 
-async def run_pipeline(store: Store, settings: Settings, run: dict, idea: str) -> None:
+def _business_strategy(report: ResearchReport) -> bytes:
+    recommendations = {
+        "evidence_status": report.evidence_status,
+        "customer_segments": report.customer_segments,
+        "differentiation": report.differentiation,
+        "monetisation_hypotheses": report.revenue_hypotheses,
+        "validation_suggestions": report.validation_steps,
+    }
+    return json.dumps(recommendations, ensure_ascii=False, indent=2).encode()
+
+
+async def run_pipeline(store: Store, settings: Settings, run: dict, idea: str, previews: Previews) -> None:
     rid = run["id"]
     model = llm_provider(settings)
 
@@ -122,14 +140,17 @@ async def run_pipeline(store: Store, settings: Settings, run: dict, idea: str) -
         )
 
     plan, attempt = await generate(ManagerAgent(model), ManagerInput(idea=idea), "Planning the prototype")
-    save_report("business_strategy", plan)
-    store.task(rid, "manager", "succeeded", attempt, "Execution plan saved")
+    store.task(rid, "manager", "succeeded", attempt, "Execution plan prepared")
 
     research, attempt = await generate(
         ResearchAgent(model), ResearchInput(plan=plan.content), "Developing market hypotheses"
     )
     save_report("research_report", research)
-    store.task(rid, "research", "succeeded", attempt, "Unverified market hypotheses saved")
+    store.artifact(
+        rid, "business_strategy", "business_strategy.json", "application/json",
+        _business_strategy(research.content), research.provider,
+    )
+    store.task(rid, "research", "succeeded", attempt, "Unverified market and business hypotheses saved")
 
     product, attempt = await generate(
         ProductAgent(model), ProductInput(plan=plan.content, research=research.content),
@@ -143,7 +164,7 @@ async def run_pipeline(store: Store, settings: Settings, run: dict, idea: str) -
     )
     files = source.content.as_files()
     store.artifact(rid, "source_archive", "source.zip", "application/zip", _archive(files), source.provider)
-    checks = await _verify(store, rid, execution_provider(settings), files)
+    checks = await _verify(store, rid, execution_provider(settings), files, previews)
     store.task(rid, "developer", "succeeded", attempt, "Source archived and sandbox checks recorded")
 
     report, attempt = await generate(

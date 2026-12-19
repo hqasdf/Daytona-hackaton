@@ -1,6 +1,6 @@
 # StartupOS API contract
 
-Status: Stage 0 baseline. Only `GET /health` is implemented. All `/api/v1` routes and payloads below are proposals for future implementation.
+The local FastAPI backend implements the routes below. Use http://localhost:8000/docs for the running API. The frontend demo still uses fixtures until its live client is wired in.
 
 ## Conventions
 
@@ -21,7 +21,7 @@ Status: Stage 0 baseline. Only `GET /health` is implemented. All `/api/v1` route
 
 This is process liveness. Provider connectivity has its own future validation.
 
-## Proposed REST endpoints
+## REST endpoints
 
 | Method and path | Request | Success |
 |---|---|---|
@@ -36,6 +36,14 @@ This is process liveness. Provider connectivity has its own future validation.
 | GET /api/v1/projects/{project_id}/runs/{run_id}/preview | None | 200 Preview metadata |
 
 Workflow initiation is idempotent for the same key and request. A conflicting active run returns 409. Cancellation is a requested transition that eventually becomes cancelled or reports a terminal outcome.
+
+### Integration notes
+
+- Trim project names to 1–120 characters and ideas to 1–1,000. Send JSON and a unique printable ASCII Idempotency-Key without spaces for every new run. Keep that key when retrying a start.
+- Use EventSource on the run events URL. Listen for preview.updated, then GET preview again on reconnect or refresh. Close the stream at terminal run.status. The link can remain active after success.
+- The preview URL is a temporary bearer link. Use it verbatim in the existing restricted iframe or a new tab with noreferrer. Keep it out of logs and storage. Disable the link at expires_at and refresh metadata. The provider can be null before allocation. Restarting the server ends access.
+- Resolve artifact download_path against the API origin. For new runs, business_strategy.json provides customer_segments, differentiation, monetisation_hypotheses and validation_suggestions as arrays of strings, plus evidence_status set to unverified_hypotheses. Older saved runs may contain an execution plan instead.
+- qa_report.json contains verdict (partial, failed or passed), summary, checks, failed_checks, unverified_criteria and repair_instructions. Each check includes name, kind, passed, evidence and nullable criterion. A successful run with partial QA means the source and HTTP checks succeeded while functionality remains unverified.
 
 ### Project
 
@@ -131,7 +139,7 @@ The URL above is illustrative. Status values are `pending`, `available`, `unavai
 
 ### Error format
 
-Future API routes use an envelope of the following shape for failures:
+HTTP failures use the following envelope.
 
 ```json
 {
@@ -155,4 +163,4 @@ Future API routes use an envelope of the following shape for failures:
 | 502/503 | PROVIDER_UNAVAILABLE |
 | 500 | INTERNAL_ERROR |
 
-Error fields omit stack traces, credentials and raw internal exceptions. Field validation details can identify invalid input without echoing secrets. Stage 0 retains FastAPI's built-in error format for its own routes and does not implement this future error envelope.
+Error fields omit stack traces, credentials and raw internal exceptions. Field validation details can identify invalid input without echoing secrets.

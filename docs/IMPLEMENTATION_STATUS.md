@@ -224,21 +224,32 @@ Screenshots were captured under the ignored local `artifacts/stage2/` directory.
 
 The API client and SSE handlers follow the proposed contract. Future integration requires the project, run, artifact, preview and event endpoints from the backend. Live generation, real execution, external research verification and actual QA are pending backend integration. Project state resets on a full page reload by design.
 
+## Stage 4.5–6 — Demo handoff
+
+Recovered the merged dependency files with uv lock and uv sync --locked.
+Backend pytest passed 66 tests with four opt-in tests skipped. Frontend lint and
+type checking passed. The landing and workspace routes returned HTTP 200.
+The default live setup is in .env.example. See API_CONTRACT.md for the handoff.
+
+A separate live CampusBites run completed all five Qwen roles and emitted
+preview.updated before run completion. The signed Daytona preview still returned
+the exact archived HTML, CSS and JavaScript after QA. The worker releases the
+sandbox on expiry, failure, cancellation or graceful shutdown. Signed links
+stay in memory for up to five minutes. The source ZIP and QA evidence persist.
+The business report now contains unverified market recommendations. Functional
+QA, automatic repair and wiring the teammate's demonstration UI remain open.
+
 ## Roadmap
 
 | Stage | Description | Status |
 |---|---|---|
 | 0 | Project foundation and repository setup | Complete |
 | 1 | Qwen, Docker and Daytona infrastructure | Qwen and Daytona verified live, Docker pending |
-| 2 | Frontend foundation and workspace interface | Pending |
+| 2 | Frontend foundation and workspace interface | Hackathon demo complete |
 | 3 | Individual AI agents | Verified with Qwen and Daytona |
 | 4 | Multi-agent orchestration | Verified via local API |
-| 1 | Qwen and Daytona infrastructure validation | Pending approval |
-| 2 | Frontend foundation and workspace interface | Hackathon demo complete |
-| 3 | Individual AI agents | Pending |
-| 4 | Multi-agent orchestration | Pending |
-| 5 | Isolated application generation and execution | Pending |
-| 6 | Automated QA and bounded repair | Pending |
+| 5 | Isolated application generation and execution | Live preview verified |
+| 6 | Automated QA and bounded repair | Source and HTTP verified, repair pending |
 | 7 | Complete frontend-backend integration | Pending |
 | 8 | Enhanced startup business intelligence | Pending |
 | 9 | Testing, security and reliability | Pending |

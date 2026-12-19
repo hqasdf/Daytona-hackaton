@@ -123,6 +123,7 @@ def _run_event(db, rid):
 
 class Store:
     def __init__(self, path: Path):
+        self._preview_urls: dict[str, str] = {}
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.path)) as db:
@@ -205,7 +206,11 @@ class Store:
             ).fetchall()
             if len(rows) != last - after:
                 raise StoreError(409, "EVENT_HISTORY_UNAVAILABLE", "Event history incomplete.")
-            return [{**row, "project_id": pid, "data": json.loads(row["data"])} for row in rows]
+            events = [{**row, "project_id": pid, "data": json.loads(row["data"])} for row in rows]
+            for event in events:
+                if event["type"] == "preview.updated":
+                    event["data"] = self._resolve_preview(rid, event["data"])
+            return events
 
     def artifact(self, rid, kind, name, media_type, content: bytes, provider):
         with self._transaction(write=True) as db:
@@ -228,7 +233,8 @@ class Store:
 
     def sandbox(self, rid, provider, env_id, state):
         with self._transaction(write=True) as db:
-            if _state(db, rid)["status"] in TERMINAL:
+            terminal = _state(db, rid)["status"] in TERMINAL
+            if terminal and state not in ("cleaned", "cleanup_failed"):
                 raise StoreError(409, "RUN_CLOSED", "Run has finished.")
             db.execute(
                 """INSERT INTO sandboxes VALUES(?,?,?,?,?)
@@ -236,6 +242,8 @@ class Store:
                    state=excluded.state,updated_at=excluded.updated_at""",
                 (rid, provider, env_id, state, _now()),
             )
+            if terminal:
+                return
             task = _one(db, "SELECT attempt FROM tasks WHERE run_id=? AND agent='developer'", (rid,))
             _event(db, rid, "log.appended", dict(
                 agent="developer", attempt=task["attempt"], stream="system",
@@ -248,15 +256,41 @@ class Store:
             db.executemany("INSERT INTO test_results VALUES(?,?,?)",
                            [(rid, _now(), json.dumps(item)) for item in items])
 
+    def publish_preview(self, rid, provider, preview):
+        # Persist replay metadata only. A signed link grants temporary access.
+        with self._transaction(write=True) as db:
+            _running(db, rid)
+            _event(db, rid, "preview.updated", dict(
+                status="available", url=None, expires_at=preview.expires_at.isoformat(),
+                provider=provider, mode="live", port=preview.port, reason=None,
+            ))
+            self._preview_urls[rid] = preview.url
+
+    def revoke_preview(self, rid):
+        self._preview_urls.pop(rid, None)
+
+    def _resolve_preview(self, rid, data):
+        url = self._preview_urls.get(rid)
+        if url and datetime.fromisoformat(data["expires_at"]) > datetime.now(UTC):
+            return {**data, "url": url}
+        return {**data, "status": "expired", "url": None, "reason": "Preview session ended."}
+
     def preview(self, pid, rid):
         with self._transaction() as db:
-            _state(db, rid, pid)
+            run = _state(db, rid, pid)
+            event = db.execute(
+                "SELECT data FROM events WHERE run_id=? AND type='preview.updated' ORDER BY sequence DESC LIMIT 1",
+                (rid,),
+            ).fetchone()
+            if event:
+                return self._resolve_preview(rid, json.loads(event[0]))
             last = db.execute(
                 "SELECT provider FROM sandboxes WHERE run_id=? ORDER BY rowid DESC LIMIT 1", (rid,)
             ).fetchone()
-            return dict(status="unavailable", url=None, expires_at=None, port=None,
-                        provider=last[0] if last else None, mode="live",
-                        reason="Temporary verification sandboxes do not provide persistent previews.")
+            pending = run["status"] in ("queued", "running")
+            return dict(status="pending" if pending else "unavailable", url=None,
+                        expires_at=None, port=None, provider=last[0] if last else None, mode="live",
+                        reason="Waiting for verification." if pending else "No active preview for this run.")
 
     def task(self, rid, agent, status, attempt, message):
         with self._transaction(write=True) as db:
