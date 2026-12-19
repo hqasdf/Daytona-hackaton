@@ -36,6 +36,7 @@ class HealthTests(unittest.TestCase):
     def test_startup_without_credentials(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {}, clear=True):
             settings = load_settings(Path(directory) / ".env")
+            settings.database_path = Path(directory) / "test.sqlite3"
             self.assertIsNone(settings.qwen_api_key)
             self.assertIsNone(settings.daytona_api_key)
             with TestClient(create_app(settings)) as client:
