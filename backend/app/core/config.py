@@ -12,12 +12,14 @@ ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 
 class Settings(BaseModel):
     model_config = ConfigDict(hide_input_in_errors=True)
+    database_path: Path = Path(__file__).resolve().parents[2] / "startupos.sqlite3"
 
     cors_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
     )
-    llm_provider: Literal["mock", "qwen"] = "mock"
-    execution_provider: Literal["mock", "daytona", "docker"] = "mock"
+    # Stage 0 configs with "mock" still start, but the factory refuses to run them.
+    llm_provider: Literal["mock", "qwen"] = "qwen"
+    execution_provider: Literal["mock", "daytona", "docker"] = "docker"
     research_provider: Literal["mock", "none"] = "none"
 
     qwen_api_key: SecretStr | None = None
