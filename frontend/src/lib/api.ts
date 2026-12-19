@@ -1,38 +1,61 @@
+import type { ApiError, Artifact, Preview, Project, ProjectInput, Run } from "./types";
+
 const DEFAULT_API_BASE_URL = "http://localhost:8000";
 
-export async function checkBackend(signal: AbortSignal): Promise<void> {
-  const baseUrl = new URL(
-    process.env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_API_BASE_URL,
-  );
-
-  if (
-    !["http:", "https:"].includes(baseUrl.protocol) ||
-    baseUrl.username ||
-    baseUrl.password ||
-    baseUrl.pathname !== "/" ||
-    baseUrl.search ||
-    baseUrl.hash
-  ) {
+export function apiOrigin(): URL {
+  const baseUrl = new URL(process.env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_API_BASE_URL);
+  if (!["http:", "https:"].includes(baseUrl.protocol) || baseUrl.username ||
+    baseUrl.password || baseUrl.pathname !== "/" || baseUrl.search || baseUrl.hash) {
     throw new Error("Invalid backend origin");
   }
+  return baseUrl;
+}
 
-  const response = await fetch(new URL("/health", baseUrl), {
-    cache: "no-store",
-    signal,
-  });
-  if (!response.ok) {
-    throw new Error("Health check failed");
+export class ApiRequestError extends Error {
+  constructor(readonly status: number, readonly detail: ApiError | null) {
+    super(detail?.message || `Request failed (${status})`);
   }
+}
 
-  const health: unknown = await response.json();
-  if (
-    typeof health !== "object" ||
-    health === null ||
-    !("status" in health) ||
-    health.status !== "ok" ||
-    !("service" in health) ||
-    health.service !== "startupos-api"
-  ) {
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body) headers.set("Content-Type", "application/json");
+  const response = await fetch(new URL(path, apiOrigin()), { ...init, headers, cache: "no-store" });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new ApiRequestError(response.status, body?.error ?? null);
+  }
+  return response.json() as Promise<T>;
+}
+
+export function runPath(projectId: string, runId: string) {
+  return `/api/v1/projects/${encodeURIComponent(projectId)}/runs/${encodeURIComponent(runId)}`;
+}
+
+/** Live client for the proposed API contract. Demo mode never invokes these routes. */
+export const projectApi = {
+  create: (input: ProjectInput, signal?: AbortSignal) =>
+    request<Project>("/api/v1/projects", { method: "POST", body: JSON.stringify(input), signal }),
+  get: (id: string, signal?: AbortSignal) =>
+    request<Project>(`/api/v1/projects/${encodeURIComponent(id)}`, { signal }),
+  start: (id: string, key: string, signal?: AbortSignal) =>
+    request<Run>(`/api/v1/projects/${encodeURIComponent(id)}/runs`, {
+      method: "POST", body: "{}", headers: { "Idempotency-Key": key }, signal,
+    }),
+  getRun: (projectId: string, runId: string, signal?: AbortSignal) =>
+    request<Run>(runPath(projectId, runId), { signal }),
+  cancel: (projectId: string, runId: string, signal?: AbortSignal) =>
+    request<Run>(`${runPath(projectId, runId)}/cancel`, { method: "POST", signal }),
+  artifacts: (projectId: string, runId: string, signal?: AbortSignal) =>
+    request<{ items: Artifact[] }>(`${runPath(projectId, runId)}/artifacts`, { signal }),
+  preview: (projectId: string, runId: string, signal?: AbortSignal) =>
+    request<Preview>(`${runPath(projectId, runId)}/preview`, { signal }),
+};
+
+export async function checkBackend(signal: AbortSignal): Promise<void> {
+  const health = await request<unknown>("/health", { signal });
+  if (typeof health !== "object" || health === null || !("status" in health) ||
+      health.status !== "ok" || !("service" in health) || health.service !== "startupos-api") {
     throw new Error("Unexpected health response");
   }
 }

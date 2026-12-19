@@ -200,6 +200,29 @@ files. Revert the Stage 4 modules and lifespan wiring together while retaining
 the Stage 1 settings and Stage 3 roles. No destructive migration was performed.
 
 Suggested commit — feat(backend): persist and stream cancellable five-agent workflows
+## Stage 2 — Hackathon frontend demonstration
+
+**Demonstration scope completed on 2026-12-19.**
+
+The reduced scope uses a landing page and one tabbed Mission Control dashboard. The frontend demonstrates idea submission, five animated agent cards, a simulated progress/event stream, research, business strategy, product requirements, an interactive sample application preview and QA/repair results. No project persistence is used. All model, research, execution and QA data in the demo is explicitly simulated; no live agent or sandbox calls are made.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| `npm run lint` | Passed |
+| `npm run typecheck` | Passed |
+| `npm run build` | Passed |
+| `npm run dev` | Started successfully at localhost:3000 |
+| Browser demonstration | Landing, idea submission, empty states, simulated workflow, all six tabs, agent transitions and sample booking interaction passed |
+| Mobile layout | 390px viewport tested, no page overflow, navigation works |
+| Browser console | No errors during the scripted walkthrough |
+
+Screenshots were captured under the ignored local `artifacts/stage2/` directory. The frontend lives in the current shared checkout as requested; existing backend dependency changes are separate prior work. No files were staged or committed.
+
+### Integration requirements
+
+The API client and SSE handlers follow the proposed contract. Future integration requires the project, run, artifact, preview and event endpoints from the backend. Live generation, real execution, external research verification and actual QA are pending backend integration. Project state resets on a full page reload by design.
 
 ## Roadmap
 
@@ -210,6 +233,10 @@ Suggested commit — feat(backend): persist and stream cancellable five-agent wo
 | 2 | Frontend foundation and workspace interface | Pending |
 | 3 | Individual AI agents | Verified with Qwen and Daytona |
 | 4 | Multi-agent orchestration | Verified via local API |
+| 1 | Qwen and Daytona infrastructure validation | Pending approval |
+| 2 | Frontend foundation and workspace interface | Hackathon demo complete |
+| 3 | Individual AI agents | Pending |
+| 4 | Multi-agent orchestration | Pending |
 | 5 | Isolated application generation and execution | Pending |
 | 6 | Automated QA and bounded repair | Pending |
 | 7 | Complete frontend-backend integration | Pending |
