@@ -239,6 +239,14 @@ stay in memory for up to five minutes. The source ZIP and QA evidence persist.
 The business report now contains unverified market recommendations. Functional
 QA, automatic repair and wiring the teammate's demonstration UI remain open.
 
+## Generated app design
+
+Product planning now asks for a domain-specific calculation and observable edge cases.
+The Developer produces a complete app, then makes one additional Qwen request for CSS
+using the HTML and dynamic templates as context. If the request fails or the response
+fails basic stylesheet checks, the original styles remain. This adds up to 75 seconds
+and additional Qwen usage. Interactions are in-memory and reset on refresh.
+
 ## Roadmap
 
 | Stage | Description | Status |
