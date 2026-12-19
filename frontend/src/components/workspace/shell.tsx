@@ -35,7 +35,7 @@ export function WorkspaceDashboard() {
   return <div className="workspace-shell">
     {mobileOpen && <button className="mobile-backdrop" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
     <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
-      <div className="sidebar-brand"><Link href="/" aria-label="StartupOS home"><Brand /></Link><button className="mobile-close icon-button" aria-label="Close navigation" onClick={() => setMobileOpen(false)}><X size={19} /></button></div>
+      <div className="sidebar-brand"><Link href="/" aria-label="Bizmaker home"><Brand /></Link><button className="mobile-close icon-button" aria-label="Close navigation" onClick={() => setMobileOpen(false)}><X size={19} /></button></div>
       <div className="side-project">
         <div className="side-label">Current project</div>
         <div className="project-select-wrap"><span className="project-avatar">{selected.project.name[0].toUpperCase()}</span><div className="project-name"><strong>{selected.project.name}</strong><span>Demo project</span></div></div>

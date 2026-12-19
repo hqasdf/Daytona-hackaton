@@ -11,7 +11,7 @@ export const agentIcons = {
 };
 
 export function Brand({ compact = false }: { compact?: boolean }) {
-  return <span className="brand"><span className="brand-mark"><Layers3 size={19} strokeWidth={2.3} /></span>{!compact && <span>Startup<span className="brand-suffix">OS</span></span>}</span>;
+  return <span className="brand"><span className="brand-mark"><Layers3 size={19} strokeWidth={2.3} /></span>{!compact && <span>Biz<span className="brand-suffix">maker</span></span>}</span>;
 }
 
 export function AgentIcon({ agent, size = 18 }: { agent: AgentName; size?: number }) {

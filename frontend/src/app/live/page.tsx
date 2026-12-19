@@ -8,18 +8,22 @@ import { PreviewPanel } from "@/components/workspace/preview-panel";
 import { apiOrigin, projectApi, runPath } from "@/lib/api";
 import { Check, ArrowDownToLine, Plus, LoaderCircle, ChevronDown } from "lucide-react";
 import "./live.css";
+import type { BuildResult } from "@/components/idea-form";
 import type { Run, Preview } from "@/lib/types";
 
-function SavedApp({run, preview}: {run?: Run; preview?: Preview}) {
+function SavedApp({run, preview, source}: {run?: Run; preview?: Preview; source?: BuildResult["source"]}) {
   const [failed, setFailed] = useState(false);
   const [documentText, setDocumentText] = useState("");
   const [revision, setRevision] = useState(0);
   const path = run ? new URL(runPath(run.project_id, run.id) + "/source", apiOrigin()).href : "/examples/campusbites/source.json";
   useEffect(() => {
     const controller = new AbortController();
-    fetch(path, {signal: controller.signal}).then(async response => {
+    const request = source ? Promise.resolve(source) : fetch(path, {signal: controller.signal}).then(response => {
       if (!response.ok) throw new Error();
-      const files = await response.json();
+      return response.json();
+    });
+    request.then(files => {
+      if (controller.signal.aborted) return;
       const policy = "default-src 'none'; style-src data: 'unsafe-inline'; script-src data:; img-src data:; base-uri 'none'; form-action 'none'";
       const html = files["index.html"]
         .replace(/(<link\b[^>]*?href\s*=\s*["']?)(?:\.\/)?styles\.css/gi,
@@ -29,7 +33,7 @@ function SavedApp({run, preview}: {run?: Run; preview?: Preview}) {
       setDocumentText(`<!doctype html><meta http-equiv="Content-Security-Policy" content="${policy}">${html}`);
     }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [path]);
+  }, [path, source]);
   if (!documentText) return preview ? <PreviewPanel preview={preview}/> : <p role="status">{failed ? "Could not load the saved app." : "Loading saved app…"}</p>;
   return <div className="preview-panel saved-build">
     <div className="preview-browser"><span>Saved build · isolated preview</span>
@@ -47,28 +51,50 @@ export default function Live() {
 
 function ProjectView() {
   const params = useSearchParams();
+  const id = params.get("remote");
+  if (id) return <RemoteBuild key={id} id={id} />;
   return params.get("example") === "campusbites" ? <SavedExample/> : <LiveRun/>;
 }
 
-function SavedExample() {
+function RemoteBuild({id}: {id: string}) {
+  const [build] = useState<BuildResult | null>(() => {
+    try {
+      const raw = sessionStorage.getItem("startupos:build:" + id);
+      const data = raw ? JSON.parse(raw) : null;
+      return data?.source && data?.reports && data?.archive ? data : null;
+    } catch {
+      return null;
+    }
+  });
+  if (!build) return <div className="live-studio"><main>
+    <h1>Build unavailable</h1>
+    <p>Builds stay in the browser tab where they were created. Return to the original tab or start a new project.</p>
+    <Link href="/">Back to home</Link>
+  </main></div>;
+  return <SavedExample build={build}/>;
+}
+
+function SavedExample({build}: {build?: BuildResult}) {
   const [section, select] = useState("");
   return <div className="live-studio">
     <header><Link href="/"><Brand /></Link><Link href="/">Back to home</Link></header>
     <main>
       <div className="live-intro">
         <div>
-          <small>Saved example &nbsp; / &nbsp; Qwen Cloud + Daytona</small>
-          <h1>CampusBites</h1>
+          <small>{build ? "Saved in this tab" : "Saved example"} &nbsp; / &nbsp; Qwen Cloud + Daytona</small>
+          <h1>{build?.name ?? "CampusBites"}</h1>
         </div>
-        <p>Explore a completed build and its original reports.</p>
+        {build ? <a className="live-download" download="startup-source.zip" href={"data:application/zip;base64," + build.archive}>
+          <ArrowDownToLine size={16}/> Download source
+        </a> : <p>Explore a completed build and its original reports.</p>}
       </div>
       <nav aria-label="Saved project views">
         <button aria-pressed={!section} onClick={() => select("")}>Application</button>
-        {Object.entries(reportNames).map(([key, label]) =>
+        {Object.entries(reportNames).filter(([key]) => !build || build.reports[key]).map(([key, label]) =>
           <button key={key} aria-pressed={section === key} onClick={() => select(key)}>{label}</button>)}
       </nav>
-      {section && <Report key={section} file={{type: section, download_path: "/examples/campusbites/" + section + ".json"}} saved/>}
-      <div hidden={!!section}><SavedApp/></div>
+      {section && <Report key={section} initial={build?.reports[section]} file={{type: section, download_path: "/examples/campusbites/" + section + ".json"}} saved/>}
+      <div hidden={!!section}><SavedApp source={build?.source}/></div>
     </main>
   </div>;
 }
@@ -169,12 +195,13 @@ function title(key: string) {
   return key.replaceAll("_"," ").replace(/^./, letter => letter.toUpperCase());
 }
 
-function Report({file, saved}: {file: {type: string; download_path: string}; saved?: boolean}) {
-  const [content, setContent] = useState<Record<string,unknown>>();
+function Report({file, saved, initial}: {file: {type: string; download_path: string}; saved?: boolean; initial?: Record<string, unknown>}) {
+  const [content, setContent] = useState<Record<string,unknown> | undefined>(initial);
   const [failed, setFailed] = useState(false);
   const url = saved ? file.download_path : new URL(file.download_path, apiOrigin()).href;
   useEffect(() => {
     const controller = new AbortController();
+    if (initial) return;
     fetch(url, {signal: controller.signal}).then(async response => {
       if (!response.ok) throw new Error();
       const data = await response.json();
@@ -182,7 +209,7 @@ function Report({file, saved}: {file: {type: string; download_path: string}; sav
       setContent(data);
     }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [url]);
+  }, [url, initial]);
   return <article className="live-report">
     <header><h2>{reportNames[file.type] ?? title(file.type)}</h2>{!saved && <a href={url}><ArrowDownToLine size={15}/> Download</a>}</header>
     {failed ? <p role="alert">Could not read the report. Please reload the page.</p> :

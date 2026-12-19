@@ -18,28 +18,24 @@ export default function Home() {
   const [building, setBuilding] = useState(false);
   const [local, setLocal] = useState(false);
   useEffect(() => {
-    const enabled = ["localhost","127.0.0.1","[::1]"].includes(location.hostname) || !!process.env.NEXT_PUBLIC_API_BASE_URL;
+    const enabled = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
     const id = requestAnimationFrame(() => setLocal(enabled));
     return () => cancelAnimationFrame(id);
   }, []);
   return <div className="studio">
-    <header><Link className="wordmark" href="/"><i aria-hidden="true"/>StartupOS</Link>
+    <header><Link className="wordmark" href="/"><i aria-hidden="true"/>Bizmaker</Link>
       <nav><button onClick={()=>dialog.current?.showModal()}>How it works</button>
-        <Link href="/workspace">Sample workspace <ArrowUpRight size={16}/></Link></nav>
+        <Link href="/live?example=campusbites">Saved example <ArrowUpRight size={16}/></Link></nav>
     </header>
     <main>
       <section>
         <h1>Build your<br/><em>first version.</em></h1>
         <p>Five agents turn a rough idea into a working prototype, a market brief and source code you can keep.</p>
-        {local ? <IdeaForm onBuild={setBuilding}/> : <div className="tour">
-          <Link href="/live?example=campusbites">Try CampusBites <ArrowRight size={20}/></Link>
-          <small>Explore a saved build from a real Qwen and Daytona run.</small>
-          <a href="https://github.com/hqasdf/Daytona-hackaton/tree/fix/merge-integration">Run your own build locally <ArrowUpRight size={16}/></a>
-        </div>}
+        <IdeaForm onBuild={setBuilding} remote={!local}/>
       </section>
       <figure><Sculpture building={building}/><figcaption>Move through the particles</figcaption></figure>
     </main>
-    <footer><span>StartupOS &nbsp; / &nbsp; Singapore</span><Link href="/live?example=campusbites">See a finished build <ArrowUpRight size={15}/></Link></footer>
+    <footer><span>Bizmaker &nbsp; / &nbsp; Singapore</span><Link href="/live?example=campusbites">See a finished build <ArrowUpRight size={15}/></Link></footer>
     <dialog ref={dialog} aria-labelledby="guide-heading">
       <button onClick={()=>dialog.current?.close()} aria-label="Close guide"><X/></button>
       <h2 id="guide-heading">How it works</h2>

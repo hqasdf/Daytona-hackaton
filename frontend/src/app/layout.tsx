@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "StartupOS — Mission Control",
+  title: "Bizmaker — Mission Control",
   description: "An autonomous startup development workspace for research, planning, development and verification.",
 };
 

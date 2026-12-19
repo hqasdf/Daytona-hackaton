@@ -1,4 +1,8 @@
-# StartupOS
+# Bizmaker
+
+[Open Bizmaker](https://bizmaker-sg.vercel.app) · [Try the saved example](https://bizmaker-sg.vercel.app/live?example=campusbites)
+
+Hosted builds require a private team code. Download your source ZIP before closing the tab. See [remote setup](deployment/README.md).
 
 StartupOS is an autonomous AI startup development workspace in development.
 
