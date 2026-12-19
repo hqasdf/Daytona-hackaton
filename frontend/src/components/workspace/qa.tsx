@@ -5,9 +5,11 @@ import { EmptyState, PageHeading, Panel, StatusBadge } from "@/components/ui/sys
 import { qaChecks } from "@/lib/mock-fixtures";
 import { useProjects } from "@/lib/project-store";
 import { DemoActions } from "./mission-control";
+import { LiveQAWorkspace } from "./live-qa";
 
 export function QAWorkspace() {
   const { selected } = useProjects();
+  if (selected.mode === "live") return <LiveQAWorkspace />;
   const run = selected.project.latest_run;
   const qa = run?.agents.find((agent) => agent.agent === "qa");
   const step = selected.nextStep;

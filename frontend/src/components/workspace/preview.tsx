@@ -6,6 +6,7 @@ import { Button, PageHeading, Panel } from "@/components/ui/system";
 import { previewBookings } from "@/lib/mock-fixtures";
 import { useProjects } from "@/lib/project-store";
 import { PreviewPanel } from "./preview-panel";
+import { LivePreviewWorkspace } from "./live-preview";
 
 function PrototypeSample() {
   const [bookings, setBookings] = useState(previewBookings);
@@ -34,6 +35,7 @@ function PrototypeSample() {
 
 export function PreviewWorkspace() {
   const { selected } = useProjects();
+  if (selected.mode === "live") return <LivePreviewWorkspace />;
   const sampleReady = selected.nextStep >= 6;
   return <>
     <PageHeading title="Application Preview" description="Inspect a prototype and its execution status." />

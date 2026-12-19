@@ -6,6 +6,7 @@ import { productContent, researchContent, strategyContent } from "@/lib/mock-fix
 import { useProjects } from "@/lib/project-store";
 import type { ArtifactType } from "@/lib/types";
 import { DemoActions } from "./mission-control";
+import { LiveResearchWorkspace, LiveStrategyWorkspace, LiveRequirementsWorkspace } from "./live-reports";
 
 function ReferenceNote() {
   const { selected } = useProjects();
@@ -17,6 +18,8 @@ function MissingReport({ type, label, children }: { type: ArtifactType; label: s
   return exists ? children : <Panel><EmptyState title={`No ${label} yet`} description="Continue the demonstration until the responsible agent produces a sample report."><DemoActions /></EmptyState></Panel>;
 }
 export function ResearchWorkspace() {
+  const { selected } = useProjects();
+  if (selected.mode === "live") return <LiveResearchWorkspace />;
   return <>
     <PageHeading title="Research" description="Market intelligence, customer needs and evidence." />
     <ReferenceNote />
@@ -38,6 +41,8 @@ export function ResearchWorkspace() {
   </>;
 }
 export function StrategyWorkspace() {
+  const { selected } = useProjects();
+  if (selected.mode === "live") return <LiveStrategyWorkspace />;
   return <>
     <PageHeading title="Business Strategy" description="Business model, monetisation and competitive positioning." />
     <ReferenceNote />
@@ -50,6 +55,8 @@ export function StrategyWorkspace() {
   </>;
 }
 export function RequirementsWorkspace() {
+  const { selected } = useProjects();
+  if (selected.mode === "live") return <LiveRequirementsWorkspace />;
   return <>
     <PageHeading title="Product Requirements" description="MVP feature scope, user stories and acceptance criteria." />
     <ReferenceNote />

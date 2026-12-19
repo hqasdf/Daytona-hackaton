@@ -1,17 +1,17 @@
 import Link from "next/link";
 import { ArrowRight, CircleCheck, Code2, FileText, GitBranch, ShieldCheck } from "lucide-react";
-import { Brand, DemoBadge } from "@/components/ui/system";
+import { Brand } from "@/components/ui/system";
 import { IdeaForm } from "@/components/idea-form";
 
 const steps = [
   { icon: GitBranch, title: "Plan & research", detail: "Turn a business idea into a structured plan." },
   { icon: FileText, title: "Specify the product", detail: "Define MVP features and acceptance criteria." },
   { icon: Code2, title: "Develop a prototype", detail: "Coordinate application source and execution." },
-  { icon: ShieldCheck, title: "Verify & deliver", detail: "Review sample reports and verification outcomes." },
+  { icon: ShieldCheck, title: "Verify & deliver", detail: "Review reports and verification outcomes." },
 ];
 export default function Home() {
   return <div className="landing-page">
-    <header className="landing-header"><Link href="/" aria-label="StartupOS home"><Brand /></Link><div className="landing-nav"><DemoBadge /><Link href="/workspace" className="button button-secondary">Open workspace <ArrowRight size={15} /></Link></div></header>
+    <header className="landing-header"><Link href="/" aria-label="StartupOS home"><Brand /></Link><div className="landing-nav"><Link href="/workspace" className="button button-secondary">Open workspace <ArrowRight size={15} /></Link></div></header>
     <main className="landing-main">
       <section className="landing-hero">
         <div className="hero-copy"><span className="hero-kicker"><span className="demo-dot" /> Autonomous startup development</span><h1>From an idea<br />to a working<br /><span>startup.</span></h1><p>Research your market, define your MVP, build a prototype and verify the results in one coordinated workspace.</p><Link href="/workspace" className="button button-secondary hero-demo-link">Explore Mission Control <ArrowRight size={17} /></Link><div className="hero-check"><CircleCheck size={16} /> Explore the complete workflow in demo mode</div></div>

@@ -224,6 +224,24 @@ Screenshots were captured under the ignored local `artifacts/stage2/` directory.
 
 The API client and SSE handlers follow the proposed contract. Future integration requires the project, run, artifact, preview and event endpoints from the backend. Live generation, real execution, external research verification and actual QA are pending backend integration. Project state resets on a full page reload by design.
 
+## Stage 7 — Frontend integration
+
+**Frontend implementation and integration smoke tests complete. A full live Qwen/Daytona demonstration remains pending local provider credentials.**
+
+The existing landing page and Mission Control layout now support explicit live and demo modes. Live mode creates projects and starts/cancels runs through the existing REST client, consumes actual SSE events, refreshes terminal run snapshots, and retrieves backend artifacts. The live project URL restores the persisted project after reload. The frontend renders the real research hypotheses, Manager plan, monetisation hypotheses, product specification and QA evidence, including partial verification. Artifact downloads use the backend download path.
+
+The preview supports an available backend URL in a restricted iframe. The current Stage 4 backend reports unavailable after sandbox cleanup, so the frontend also reads its generated three-file source ZIP, combines the HTML/CSS/JS into an iframe document with restricted CSP and no same-origin privileges, and exposes the ZIP and individual source files. This is browser rendering of actual source, not proof of a running Daytona sandbox or successful functional QA.
+
+### Verification
+
+- ESLint, TypeScript checking and production build passed.
+- With the real FastAPI app and a temporary database, project creation, workflow initiation, SSE status updates and explicit missing-Qwen-configuration failure passed.
+- A separate temporary test fixture used actual FastAPI routes, pipeline, SQLite and SSE with a deterministic test model and source-manifest check. All five role transitions, actual artifact transport and schema-specific rendering, interactive ZIP-derived iframe, source viewer, archive download, QA evidence and live-project reload passed.
+- Explicit demo fallback completed with the existing booking sample. Browser reported no errors during the fixture walkthrough.
+- The live provider configuration remained absent locally. The fixture did not perform live Qwen, Docker or Daytona calls. Both isolated test servers were stopped.
+
+The frontend and its lockfile were changed. No backend files or shared API routes were modified. Use the existing backend setup and configure credentials securely before starting a real live run.
+
 ## Roadmap
 
 | Stage | Description | Status |
@@ -239,7 +257,7 @@ The API client and SSE handlers follow the proposed contract. Future integration
 | 4 | Multi-agent orchestration | Pending |
 | 5 | Isolated application generation and execution | Pending |
 | 6 | Automated QA and bounded repair | Pending |
-| 7 | Complete frontend-backend integration | Pending |
+| 7 | Complete frontend-backend integration | Implemented; live provider run pending configuration |
 | 8 | Enhanced startup business intelligence | Pending |
 | 9 | Testing, security and reliability | Pending |
 | 10 | Demo and presentation preparation | Pending |

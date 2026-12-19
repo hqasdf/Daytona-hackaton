@@ -61,7 +61,7 @@ export interface Preview {
   status: "pending" | "available" | "unavailable" | "expired";
   url: string | null;
   expires_at: string | null;
-  provider: string;
+  provider: string | null;
   mode: Mode;
   port: number | null;
   reason: string | null;

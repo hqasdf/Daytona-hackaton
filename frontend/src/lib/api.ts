@@ -32,7 +32,7 @@ export function runPath(projectId: string, runId: string) {
   return `/api/v1/projects/${encodeURIComponent(projectId)}/runs/${encodeURIComponent(runId)}`;
 }
 
-/** Live client for the proposed API contract. Demo mode never invokes these routes. */
+/** Live client for the shared API contract. Demo mode never invokes these routes. */
 export const projectApi = {
   create: (input: ProjectInput, signal?: AbortSignal) =>
     request<Project>("/api/v1/projects", { method: "POST", body: JSON.stringify(input), signal }),
@@ -58,4 +58,29 @@ export async function checkBackend(signal: AbortSignal): Promise<void> {
       health.status !== "ok" || !("service" in health) || health.service !== "startupos-api") {
     throw new Error("Unexpected health response");
   }
+}
+
+export async function fetchArtifact(artifact: Artifact, signal?: AbortSignal): Promise<Blob> {
+  if (typeof artifact.download_path !== "string" || !artifact.download_path) {
+    throw new Error("This artifact does not have a download path.");
+  }
+  const origin = apiOrigin();
+  const url = new URL(artifact.download_path, origin);
+  if (url.origin !== origin.origin || url.username || url.password ||
+      !url.pathname.startsWith("/api/v1/projects/")) {
+    throw new Error("Invalid artifact download path.");
+  }
+  const response = await fetch(url, { signal, cache: "no-store" });
+  if (!response.ok) throw new Error(`Artifact download failed (${response.status}).`);
+  const maxBytes = 2 * 1024 * 1024;
+  if (Number(response.headers.get("Content-Length")) > maxBytes) throw new Error("Artifact is too large.");
+  const blob = await response.blob();
+  if (blob.size > maxBytes) throw new Error("Artifact is too large.");
+  return blob;
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiRequestError) return error.message;
+  if (error instanceof TypeError) return "Could not connect to StartupOS API. Check that the backend is running.";
+  return error instanceof Error ? error.message : "Unexpected error.";
 }

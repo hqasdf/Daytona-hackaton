@@ -11,6 +11,7 @@ export function subscribeRunEvents(
   projectId: string, runId: string,
   onEvent: (event: ProgressEvent) => void,
   onConnectionError: () => void,
+  onOpen?: () => void,
 ) {
   const source = new EventSource(new URL(`${runPath(projectId, runId)}/events`, apiOrigin()));
   let lastSequence = 0;
@@ -27,6 +28,7 @@ export function subscribeRunEvents(
       }
     });
   }
+  source.onopen = () => onOpen?.();
   source.onerror = onConnectionError;
   return () => source.close();
 }
