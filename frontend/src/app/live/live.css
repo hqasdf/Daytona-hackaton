@@ -1,0 +1,80 @@
+.live-studio {
+  --ink: #201e19;
+  --muted: #67645c;
+  --line: #d9d6cd;
+  --accent: #f34d20;
+  color-scheme: light;
+  min-height: 100dvh;
+  color: var(--ink);
+  background: #f7f6f2;
+  padding-inline: clamp(18px, 5vw, 84px);
+  font: 15px/1.5 Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+.live-studio :is(a, button, summary) { cursor: pointer; color: inherit; }
+.live-studio button { border: 0; background: none; padding: 0; }
+.live-studio :focus-visible { outline: 2px solid #ac3715; outline-offset: 3px; }
+.live-studio :is(header, .live-intro), .live-agents summary {
+  display: flex; gap: 16px; justify-content: space-between; align-items: center; flex-wrap: wrap;
+}
+.live-studio > header, .live-studio > main { max-width: 1390px; margin: auto; }
+.live-studio > header { padding-block: 20px; border-bottom: 1px solid var(--line); }
+.live-studio .brand-mark { background: var(--accent); color: #fff; border-radius: 7px; }
+.live-studio .brand-suffix { color: inherit; }
+.live-studio a { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.live-studio a:hover, .live-studio button:hover { color: #b13810; }
+.live-studio main { padding: clamp(28px, 4vw, 50px) 0 80px; }
+.live-studio small {
+  color: var(--muted); font: 11px/1.6 ui-monospace, monospace;
+  letter-spacing: .09em; text-transform: uppercase;
+}
+.live-studio h1, .live-report h2 {
+  font: 400 clamp(44px,5.2vw,78px)/1.04 Georgia, serif;
+  letter-spacing: -.055em; margin-top: 8px;
+}
+.live-studio a.live-download { background: var(--ink); color: white; border-radius: 30px; padding: 12px 19px; }
+.live-studio a.live-download:hover { background: #a83410; }
+.live-error { padding: 18px 0; color: #992f10; }
+.live-progress, .live-progress > span { display: flex; align-items: center; gap: 14px; font-size: 14px; }
+.live-progress { padding: 26px 0 18px; }
+.live-progress > span { gap: 8px; }
+.live-progress > div { flex: 1; min-width: 30px; background: #e4dfd6; height: 4px; }
+.live-progress > div > div { background: var(--accent); height: 100%; transition: width .3s; }
+.live-progress b { font-variant-numeric: tabular-nums; }
+.live-progress button { text-decoration: underline; }
+.live-studio nav { display: flex; gap: 25px; overflow: auto; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+.live-studio nav button { padding: 13px 0; white-space: nowrap; color: var(--muted); border-bottom: 3px solid transparent; font-size: 15px; }
+.live-studio nav button[aria-pressed=true] { border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.live-studio .preview-panel { border: 1px solid var(--line); border-radius: 12px; background: white; }
+.live-studio .preview-browser { background: #efede7; border-color: var(--line); color: var(--muted); padding: 12px 18px; }
+.live-studio .preview-browser :is(button,a) {
+  background: transparent; color: var(--ink); border: 0; font-size: 13px; padding: 5px;
+}
+.live-studio .preview-browser :is(button,a):hover { color: #b13810; background: transparent; }
+.live-studio .preview-address { color: var(--muted); }
+.live-studio .preview-panel iframe { height: clamp(500px, 76vh, 960px); }
+.live-agents { margin-top: 20px; }
+.live-agents summary { padding: 18px 0; font-size: 18px; font-weight: 600; }
+.live-agents[open] summary svg { transform: rotate(180deg); }
+.live-agents > div { display: grid; align-items: center; grid-template-columns: 30px 130px 1fr auto; gap: 12px; border-top: 1px solid var(--line); padding: 20px 0; }
+.live-agents span { color: #ac3715; font-family: monospace; }
+.live-agents p { color: var(--muted); }
+.live-report { max-width: 940px; margin: 32px auto; }
+.live-report header { margin-bottom: 22px; }
+.live-report h2 { font-size: clamp(36px, 4vw, 52px); }
+.live-report section { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 24px; display: grid; grid-template-columns: 31% 1fr; gap: 16px; }
+.live-report h3 { font-size: 17px; }
+.live-report p, .live-report li { line-height: 1.65; color: #47443f; font-size: 16px; }
+.live-report ul { list-style: disc; padding-left: 18px; margin: 0; }
+.live-report li::marker { color: var(--accent); }
+.live-report li + li { margin-top: 12px; }
+@media (max-width: 650px) {
+  .live-studio nav { gap: 18px; }
+  .live-progress { flex-wrap: wrap; }
+  .live-progress > span { width: 100%; }
+  .live-agents > div { grid-template-columns: 20px 1fr auto; gap: 6px; }
+  .live-agents p { grid-column: 2 / -1; grid-row: 2; }
+  .live-report section { grid-template-columns: 1fr; gap: 8px; }
+  .live-studio .saved-build .preview-browser span { width: 100%; }
+  .live-studio .saved-build .preview-browser button { margin-left: 0; }
+}

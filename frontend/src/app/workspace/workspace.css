@@ -1,0 +1,163 @@
+.workspace-shell {
+  --background: #10100f;
+  --sidebar: #141413;
+  --surface: #191918;
+  --surface-2: #242422;
+  --border: #363632;
+  --text: #f8f5ea;
+  --muted: #b5b3a9;
+  --accent: #ff582b;
+  --accent-bg: #352019;
+  --warm: #ff906b;
+  --gutter: clamp(20px, 3vw, 50px);
+  background: var(--background);
+  color: var(--text);
+  accent-color: var(--accent);
+}
+
+.workspace-shell .topbar {
+  padding-inline: var(--gutter);
+  background: transparent;
+  height: 60px;
+}
+.workspace-shell .workspace-tabs { background: var(--sidebar); }
+.workspace-shell .workspace-tabs .tab-active {
+  border-color: var(--accent);
+  color: var(--text);
+  background: transparent;
+}
+.workspace-shell .workspace-content {
+  max-width: 1480px;
+  padding: 32px var(--gutter) 64px;
+  gap: 24px;
+}
+.workspace-shell :is(.brand-mark, .nav-active-dot, .progress-track span, .dot-violet) {
+  color: var(--background);
+  background: var(--accent);
+  box-shadow: none;
+}
+.workspace-shell :is(.brand-suffix, .text-link, .accent-text, .nav-active svg, .progress-label) {
+  color: var(--warm);
+}
+.workspace-shell :is(.nav-item, .new-project, .demo-side, .side-label, .workspace-tabs button) {
+  color: var(--muted);
+}
+.workspace-shell :is(.nav-active, .nav-item:hover, .project-select-wrap, .button-secondary) {
+  color: var(--text);
+  background: var(--surface-2);
+  border-color: var(--border);
+  border-radius: 5px;
+}
+.workspace-shell .button-primary {
+  background: var(--accent);
+  color: #130c08;
+  border: none;
+  box-shadow: none;
+  font-weight: 700;
+  padding: 12px 18px;
+  border-radius: 5px;
+}
+.workspace-shell .button-primary:hover:not(:disabled) { background: #ff784f; }
+.workspace-shell .page-heading h1 {
+  font-size: clamp(30px, 3.2vw, 48px);
+  line-height: 1.06;
+  letter-spacing: -.055em;
+}
+.workspace-shell .page-heading p { font-size: 14px; margin-top: 10px; }
+.workspace-shell .page-heading { align-items: center; }
+.workspace-shell :is(.project-eyebrow, .side-label, .workflow-index, .activity-row time) {
+  font: 11px/1.4 ui-monospace, Consolas, monospace;
+  color: var(--muted);
+  letter-spacing: .06em;
+}
+.workspace-shell :is(.demo-badge, .project-avatar, .tag-violet, .tone-violet, .status-running, .status-retrying, .roadmap-index) {
+  background: var(--accent-bg);
+  border-color: #683625;
+  color: var(--warm);
+  border-radius: 4px;
+}
+.workspace-shell .demo-dot { background: var(--accent); }
+.workspace-shell :is(.mode-notice, .reference-note, .run-progress) {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+}
+.workspace-shell .progress-track { background: var(--border); height: 4px; }
+.workspace-shell :is(.metrics-row, .qa-metrics) {
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  gap: 1px;
+  overflow: hidden;
+}
+.workspace-shell .metric { border: 0; border-radius: 0; }
+.workspace-shell .metric-value { font-size: clamp(26px, 2.4vw, 38px); margin: 12px 0 6px; }
+.workspace-shell .metric:first-child .metric-value { color: var(--warm); }
+.workspace-shell :is(.metric-top, .metric small, .metric-top svg, .panel-meta, .workflow-node small, .agent-detail-grid span, .agent-detail > p, .activity-row p, .preview-address) {
+  color: var(--muted);
+}
+.workspace-shell :is(.panel, .status-summary, .preview-panel, .sub-card, .pricing-card, .roadmap-item) {
+  background: var(--surface);
+  border-color: var(--border);
+  border-radius: 6px;
+}
+.workspace-shell .panel-header { flex-wrap: wrap; }
+.workspace-shell .panel-header h2 { font-size: 17px; }
+.workspace-shell .workflow-node {
+  background: transparent;
+  border-color: var(--border);
+  border-radius: 5px;
+  padding: 12px 9px;
+  transition: background .15s, border-color .15s;
+}
+.workspace-shell .workflow-node:hover { background: var(--surface-2); }
+.workspace-shell :is(.workflow-node-selected, .pricing-selected) {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  box-shadow: none;
+}
+.workspace-shell .workflow-node:has(.status-running, .status-retrying) { border-color: var(--accent); }
+.workspace-shell .workflow-node:has(.status-running)::after { background: var(--accent); }
+.workspace-shell :is(.agent-detail, .artifact-mini) {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
+  padding: 18px 0 0;
+  border-radius: 0;
+}
+.workspace-shell .artifact-mini:first-child { border: none; padding-top: 0; }
+.workspace-shell .artifact-mini-list { gap: 16px; }
+.workspace-shell :is(.simple-icon, .file-icon, .empty-icon, .preview-browser, th) {
+  background: var(--surface-2);
+  color: var(--muted);
+  border-color: var(--border);
+}
+.workspace-shell .activity-row { border-color: var(--border); padding-block: 15px; }
+.workspace-shell .activity-row-title { color: var(--text); font-size: 13px; }
+.workspace-shell .activity-row p { font-size: 12px; }
+.workspace-shell .activity-list { scrollbar-color: var(--border) transparent; }
+.workspace-shell .activity-panel .panel-body { padding-inline: 18px; }
+
+@media (min-width: 761px) {
+  /* The sidebar contains every tab. Keep the horizontal strip for mobile. */
+  .workspace-shell .workspace-tabs { display: none; }
+  .workspace-shell .sidebar { flex-basis: 226px; width: 226px; padding-top: 24px; }
+}
+@media (max-width: 1170px) {
+  .workspace-shell .mission-grid { grid-template-columns: minmax(0, 1fr); }
+  .workspace-shell .activity-list { max-height: 340px; }
+}
+@media (max-width: 760px) {
+  .workspace-shell { --gutter: 16px; }
+  .workspace-shell .workspace-content { padding-top: 22px; gap: 18px; }
+  .workspace-shell .page-heading { align-items: flex-start; gap: 16px; }
+  .workspace-shell .workflow-step { flex-basis: 142px; }
+  .workspace-shell .workflow-map { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  .workspace-shell .project-eyebrow { flex-wrap: wrap; overflow-wrap: anywhere; }
+}
+@media (max-width: 460px) {
+  .workspace-shell .breadcrumb-project { max-width: 55px; }
+  .workspace-shell .agent-detail-grid { grid-template-columns: 1fr; }
+  .workspace-shell .metric-top svg { display: none; }
+}

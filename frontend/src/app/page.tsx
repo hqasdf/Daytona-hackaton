@@ -1,24 +1,50 @@
+"use client";
+import Image from 'next/image';
 import Link from "next/link";
-import { ArrowRight, CircleCheck, Code2, FileText, GitBranch, ShieldCheck } from "lucide-react";
-import { Brand } from "@/components/ui/system";
+import { useEffect, useState, useRef } from "react";
+import { ArrowUpRight, X, ArrowRight } from "lucide-react";
 import { IdeaForm } from "@/components/idea-form";
+import { Sculpture } from "@/components/sculpture";
+import "./studio.css";
 
-const steps = [
-  { icon: GitBranch, title: "Plan & research", detail: "Turn a business idea into a structured plan." },
-  { icon: FileText, title: "Specify the product", detail: "Define MVP features and acceptance criteria." },
-  { icon: Code2, title: "Develop a prototype", detail: "Coordinate application source and execution." },
-  { icon: ShieldCheck, title: "Verify & deliver", detail: "Review sample reports and verification outcomes." },
+const guide = [
+  ["Describe a problem", "Name your project and say who needs it. Include a concrete action, like choosing three lunches under $20."],
+  ["Watch the build", "The manager scopes the idea. Research proposes market hypotheses and product turns them into testable requirements."],
+  ["Try the prototype", "The developer generates source files. Daytona runs the app in isolation. QA checks the served files and HTTP response."],
+  ["Take it with you", "Test the controls yourself, read the reports and download the source. Saved builds stay available after the sandbox closes."]
 ];
 export default function Home() {
-  return <div className="landing-page">
-    <header className="landing-header"><Link href="/" aria-label="StartupOS home"><Brand /></Link><div className="landing-nav"><Link href="/workspace" className="button button-secondary">Sample workspace <ArrowRight size={15} /></Link></div></header>
-    <main className="landing-main">
-      <section className="landing-hero">
-        <div className="hero-copy"><span className="hero-kicker"><span className="demo-dot" /> Autonomous startup development</span><h1>From an idea<br />to a working<br /><span>startup.</span></h1><p>Research your market, define your MVP, build a prototype and verify the results in one coordinated workspace.</p><Link href="/workspace" className="button button-secondary hero-demo-link">Explore sample workspace <ArrowRight size={17} /></Link><div className="hero-check"><CircleCheck size={16} /> Five agents · Qwen Cloud and Daytona</div></div>
-        <div id="idea-form" className="form-card hero-form"><div className="form-card-label"><span className="simple-icon"><GitBranch size={20} /></span><div><h2>Start your project</h2><p>Tell StartupOS what you want to build.</p></div></div><IdeaForm /></div>
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [building, setBuilding] = useState(false);
+  const [local, setLocal] = useState(false);
+  useEffect(() => {
+    const enabled = ["localhost","127.0.0.1","[::1]"].includes(location.hostname) || !!process.env.NEXT_PUBLIC_API_BASE_URL;
+    const id = requestAnimationFrame(() => setLocal(enabled));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return <div className="studio">
+    <header><Link className="wordmark" href="/"><i aria-hidden="true"/>StartupOS</Link>
+      <nav><button onClick={()=>dialog.current?.showModal()}>How it works</button>
+        <Link href="/workspace">Sample workspace <ArrowUpRight size={16}/></Link></nav>
+    </header>
+    <main>
+      <section>
+        <h1>Build your<br/><em>first version.</em></h1>
+        <p>Five agents turn a rough idea into a working prototype, a market brief and source code you can keep.</p>
+        {local ? <IdeaForm onBuild={setBuilding}/> : <div className="tour">
+          <Link href="/live?example=campusbites">Try CampusBites <ArrowRight size={20}/></Link>
+          <small>Explore a saved build from a real Qwen and Daytona run.</small>
+          <a href="https://github.com/hqasdf/Daytona-hackaton/tree/fix/merge-integration">Run your own build locally <ArrowUpRight size={16}/></a>
+        </div>}
       </section>
-      <section className="landing-steps" aria-label="StartupOS workflow">{steps.map(({ icon: Icon, title, detail }) => <div className="landing-step" key={title}><Icon size={23} strokeWidth={1.6} /><h2>{title}</h2><p>{detail}</p></div>)}</section>
-      <div className="landing-bottom"><div><strong>Explore the demonstration workspace</strong><p>Five specialised agents, a single project workspace, and a sample application preview.</p></div><Link href="/workspace" className="button button-primary">Open Mission Control <ArrowRight size={16} /></Link></div>
+      <figure><Sculpture building={building}/><figcaption>Move through the particles</figcaption></figure>
     </main>
+    <footer><span>StartupOS &nbsp; / &nbsp; Singapore</span><Link href="/live?example=campusbites">See a finished build <ArrowUpRight size={15}/></Link></footer>
+    <dialog ref={dialog} aria-labelledby="guide-heading">
+      <button onClick={()=>dialog.current?.close()} aria-label="Close guide"><X/></button>
+      <h2 id="guide-heading">How it works</h2>
+      <Image src="/process.png" alt="" width={480} height={270} style={{width:"100%",height:140,objectFit:"cover",marginBottom:16}}/>{guide.map(([title,detail],i)=><article key={title}><b>0{i+1}</b><div><h3>{title}</h3><p>{detail}</p></div></article>)}
+      <Link href="/live?example=campusbites">Explore CampusBites <ArrowRight size={16}/></Link>
+    </dialog>
   </div>;
 }

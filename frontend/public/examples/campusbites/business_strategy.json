@@ -1,0 +1,24 @@
+{
+  "evidence_status": "unverified_hypotheses",
+  "customer_segments": [
+    "NUS undergraduate students aged 18–22 who eat lunch on campus daily",
+    "Students managing tight budgets with a focus on nutrition and cost efficiency",
+    "Tech-savvy users comfortable with lightweight web interfaces on mobile devices"
+  ],
+  "differentiation": [
+    "Inline SVG-based visual meal cards with immediate dynamic updates to budget and protein",
+    "Zero friction interaction with no login, no data persistence, and instant reset",
+    "Single-file static prototype optimized for mobile performance and on-the-go use"
+  ],
+  "monetisation_hypotheses": [
+    "Potential future monetization through sponsored dish placements (e.g., by campus cafés)",
+    "Freemium model where advanced features like weekly tracking or dietary filters unlock via subscription",
+    "Partnerships with NUS student groups or clubs to embed the tool in official event materials"
+  ],
+  "validation_suggestions": [
+    "Show prototype to 5 NUS students during lunch hours and observe if they complete a full selection cycle",
+    "Ask users whether the visual feedback and real-time updates feel intuitive and helpful",
+    "Test if users attempt to reset or remove items, indicating engagement with core functionality",
+    "Measure time-to-first-selection and number of interactions per session as proxies for usability"
+  ]
+}

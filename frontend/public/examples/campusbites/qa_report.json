@@ -1,0 +1,30 @@
+{
+  "summary": "The source and preview checks confirm the HTML file is intact and accessible, but no functional checks verify budget, protein, or reset behavior. SVG rendering and client-side operation are untested. No evidence confirms dynamic updates, state persistence, or absence of external calls. Critical acceptance criteria remain unverified.",
+  "repair_instructions": [],
+  "verdict": "partial",
+  "failed_checks": [],
+  "unverified_criteria": [
+    "When a dish is added, the remaining budget decreases by its price and total protein increases by its value; both values are displayed accurately.",
+    "When a dish is removed, the budget increases by its price and total protein decreases by its value; the change is visible immediately.",
+    "After clicking Reset, all selected dishes disappear, budget returns to S$20, and total protein resets to 0.",
+    "All SVG bowl icons are embedded directly in HTML and render correctly on mobile screen sizes.",
+    "No external resources, APIs, or network calls are made during any interaction.",
+    "The interface fits within a single HTML file under 1KB and works fully client-side without page reloads."
+  ],
+  "checks": [
+    {
+      "name": "source",
+      "passed": true,
+      "evidence": "All 3 files matched the archive byte-for-byte on daytona.",
+      "kind": "source",
+      "criterion": null
+    },
+    {
+      "name": "preview",
+      "passed": true,
+      "evidence": "HTTP 200. All 6129 bytes matched index.html.",
+      "kind": "http",
+      "criterion": null
+    }
+  ]
+}

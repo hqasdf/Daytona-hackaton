@@ -1,0 +1,27 @@
+{
+  "name": "CampusBites",
+  "goal": "Enable NUS students to visually select lunch options, adjust a S$20 budget, and see real-time updates of remaining funds and total protein intake, with clear removal and reset functionality.",
+  "features": [
+    "Six visually distinct dish cards with inline SVG bowl icons and static labels",
+    "Real-time dynamic budget tracking starting at S$20, updated on add/remove",
+    "Total protein (g) display that accumulates per selection and adjusts on removal",
+    "Add-to-cart button per dish with immediate visual feedback",
+    "Remove button per selected item and a global reset button to clear all selections"
+  ],
+  "user_stories": [
+    "As a NUS student, I want to see six common campus lunch dishes with simple SVG bowls so I can quickly identify options without distractions.",
+    "As a budget-conscious student, I want the remaining money to update instantly when I add or remove a dish so I know how much I can still spend.",
+    "As someone tracking nutrition, I want to see my total protein intake grow as I add meals so I can make informed choices.",
+    "As a user who changes their mind, I want to remove individual items from my selection so I can revise my meal plan easily.",
+    "As a student in a hurry, I want to reset everything with one click so I can start over without confusion."
+  ],
+  "acceptance_criteria": [
+    "When a dish is added, the remaining budget decreases by its price and total protein increases by its value; both values are displayed accurately.",
+    "When a dish is removed, the budget increases by its price and total protein decreases by its value; the change is visible immediately.",
+    "After clicking Reset, all selected dishes disappear, budget returns to S$20, and total protein resets to 0.",
+    "All SVG bowl icons are embedded directly in HTML and render correctly on mobile screen sizes.",
+    "No external resources, APIs, or network calls are made during any interaction.",
+    "The interface fits within a single HTML file under 1KB and works fully client-side without page reloads."
+  ],
+  "design_direction": "A vibrant, energetic layout using ink-black (#1A1A1A) and vermilion-red (#D32F2F) as primary colors. Typography: bold sans-serif headings (Inter Medium), clean body text (Inter Regular). Focal point: a central horizontal row of six SVG bowl icons with food silhouettes (rice, curry, noodles, salad, sandwich, soup), each with a label below. Layout: on desktop (≥768px), 3 columns of 2 dishes each; on mobile (<768px), stacked vertical grid of 6 rows. All interactive elements (Add, Remove, Reset) use high-contrast buttons with subtle hover effects. Sample data: 'Nasi Lemak S$5.50 • 12g protein', 'Chicken Rice S$6.00 • 15g protein' etc. Immediate input focus on first Add button. No animations, no loading states—only direct visual updates."
+}

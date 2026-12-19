@@ -1,20 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { AgentIcon, Brand, Button, PageHeading, Panel, StatusBadge } from "@/components/ui/system";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { Brand } from "@/components/ui/system";
 import { PreviewPanel } from "@/components/workspace/preview-panel";
 import { apiOrigin, projectApi, runPath } from "@/lib/api";
+import { Check, ArrowDownToLine, Plus, LoaderCircle, ChevronDown } from "lucide-react";
+import "./live.css";
 import type { Run, Preview } from "@/lib/types";
 
-function SavedApp({run, preview}: {run: Run; preview: Preview}) {
+function SavedApp({run, preview}: {run?: Run; preview?: Preview}) {
+  const [failed, setFailed] = useState(false);
   const [documentText, setDocumentText] = useState("");
   const [revision, setRevision] = useState(0);
-  const path = runPath(run.project_id, run.id) + "/source";
+  const path = run ? new URL(runPath(run.project_id, run.id) + "/source", apiOrigin()).href : "/examples/campusbites/source.json";
   useEffect(() => {
     const controller = new AbortController();
-    fetch(new URL(path, apiOrigin()), {signal: controller.signal}).then(async response => {
-      if (!response.ok) return;
+    fetch(path, {signal: controller.signal}).then(async response => {
+      if (!response.ok) throw new Error();
       const files = await response.json();
       const policy = "default-src 'none'; style-src data: 'unsafe-inline'; script-src data:; img-src data:; base-uri 'none'; form-action 'none'";
       const html = files["index.html"]
@@ -23,14 +27,14 @@ function SavedApp({run, preview}: {run: Run; preview: Preview}) {
         .replace(/(<script\b[^>]*?src\s*=\s*["']?)(?:\.\/)?app\.js/gi,
           (_: string, prefix: string) => prefix + "data:text/javascript;charset=utf-8," + encodeURIComponent(files["app.js"]).replaceAll("'", "%27"));
       setDocumentText(`<!doctype html><meta http-equiv="Content-Security-Policy" content="${policy}">${html}`);
-    }).catch(() => {}); // The signed preview remains available if the archive cannot load.
+    }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [path]);
-  if (!documentText) return <PreviewPanel preview={preview}/>;
+  if (!documentText) return preview ? <PreviewPanel preview={preview}/> : <p role="status">{failed ? "Could not load the saved app." : "Loading saved app…"}</p>;
   return <div className="preview-panel saved-build">
     <div className="preview-browser"><span>Saved build · isolated preview</span>
       <button type="button" onClick={() => setRevision(v => v + 1)}>Restart app</button>
-      {preview.status === "available" && preview.url?.startsWith("https://") &&
+      {preview?.status === "available" && preview.url?.startsWith("https://") &&
         <a href={preview.url} target="_blank" rel="noopener noreferrer">Open Daytona ↗</a>}
     </div>
     <iframe key={revision} sandbox="allow-scripts" referrerPolicy="no-referrer" title="Saved application" srcDoc={documentText}/>
@@ -38,6 +42,38 @@ function SavedApp({run, preview}: {run: Run; preview: Preview}) {
 }
 
 export default function Live() {
+  return <Suspense fallback={<p>Loading project…</p>}><ProjectView /></Suspense>;
+}
+
+function ProjectView() {
+  const params = useSearchParams();
+  return params.get("example") === "campusbites" ? <SavedExample/> : <LiveRun/>;
+}
+
+function SavedExample() {
+  const [section, select] = useState("");
+  return <div className="live-studio">
+    <header><Link href="/"><Brand /></Link><Link href="/">Back to home</Link></header>
+    <main>
+      <div className="live-intro">
+        <div>
+          <small>Saved example &nbsp; / &nbsp; Qwen Cloud + Daytona</small>
+          <h1>CampusBites</h1>
+        </div>
+        <p>Explore a completed build and its original reports.</p>
+      </div>
+      <nav aria-label="Saved project views">
+        <button aria-pressed={!section} onClick={() => select("")}>Application</button>
+        {Object.entries(reportNames).map(([key, label]) =>
+          <button key={key} aria-pressed={section === key} onClick={() => select(key)}>{label}</button>)}
+      </nav>
+      {section && <Report key={section} file={{type: section, download_path: "/examples/campusbites/" + section + ".json"}} saved/>}
+      <div hidden={!!section}><SavedApp/></div>
+    </main>
+  </div>;
+}
+
+function LiveRun() {
   const [run, setRun] = useState<Run>();
   const [preview, setPreview] = useState<Preview>();
   const [error, setError] = useState("");
@@ -68,19 +104,100 @@ export default function Live() {
     void refresh();
     return () => { closed = true; clearTimeout(timer); };
   }, []);
-  return <div className="landing-page">
-    <header className="landing-header"><Link href="/"><Brand /></Link><Link className="button button-secondary" href="/">New project</Link></header>
-    <main className="workspace-content" style={{maxWidth:1100,margin:"auto"}}>
-      <PageHeading title={name} description={run ? "Qwen Cloud · Daytona · " + (run.progress_percent ?? 0) + "%" : "Connecting…"} action={run && <StatusBadge status={run.status} />} />
-      {(error || run?.error) && <p role="alert">{error || run?.error?.message}</p>}
-      {preview && (run?.status === "succeeded" ? <SavedApp run={run} preview={preview}/> :
-        <PreviewPanel preview={preview} compact={preview.status !== "available"} />)}
-      {run && <Panel title="Agent activity" action={["queued","running"].includes(run.status) && <Button onClick={() => projectApi.cancel(run.project_id,run.id).then(setRun).catch(() => setError("Cancellation failed."))}>Cancel build</Button>}>
-        {run.agents.map(a => <div className="status-summary" key={a.agent}><AgentIcon agent={a.agent}/><div><h3 style={{textTransform:"capitalize"}}>{a.agent}</h3><p>{a.message}</p></div><StatusBadge status={a.status}/></div>)}
-      </Panel>}
-      {!!run?.artifacts.length && <Panel title="Project files" description="Market hypotheses are unverified. See the QA report for actual test coverage.">
-        <div style={{display:"flex",flexWrap:"wrap",gap:10}}>{run.artifacts.map(a => <a className="button button-secondary" key={a.id} href={new URL(a.download_path,apiOrigin()).href}>{a.type.replaceAll("_"," ")}</a>)}</div>
-      </Panel>}
+  const [selected, select] = useState("");
+  const report = run?.artifacts.find(a => a.id === selected);
+  const source = run?.artifacts.find(a => a.type === "source_archive");
+  const busy = run && ["queued","running","cancelling"].includes(run.status);
+  const active = run?.agents.find(a => ["running", "retrying"].includes(a.status));
+  const ready = preview && (run?.status === "succeeded" || preview.status === "available");
+  return <div className="live-studio">
+    <header><Link href="/"><Brand /></Link><Link href="/#idea-form"><Plus size={16}/> New project</Link></header>
+    <main>
+      <div className="live-intro">
+        <div>
+          <small>Mission control &nbsp; / &nbsp; Qwen Cloud + Daytona</small>
+          <h1>{name}</h1>
+        </div>
+        {source && <a className="live-download" href={new URL(source.download_path, apiOrigin()).href}>
+          <ArrowDownToLine size={16}/> Download source
+        </a>}
+      </div>
+      {(error || run?.error) && <p className="live-error" role="alert">{error || run?.error?.message}</p>}
+      {!run && !error && <p role="status">Loading project…</p>}
+      {run && <>
+        <div className="live-progress" role="status">
+          <span>{busy && <LoaderCircle size={16} className="status-spinner"/>}
+            {run.status === "succeeded" ? "Build complete" : active?.message || run.status}</span>
+          <div role="progressbar" aria-label="Build progress" aria-valuenow={run.progress_percent ?? 0}>
+            <div style={{width:(run.progress_percent ?? 0) + "%"}}/>
+          </div>
+          <b>{run.progress_percent ?? 0}%</b>
+          {busy && !run.cancel_requested && <button onClick={() => projectApi.cancel(run.project_id,run.id).then(setRun).catch(() => setError("Cancellation failed."))}>Cancel</button>}
+        </div>
+        <nav aria-label="Project views">
+          <button aria-pressed={!report} onClick={() => select("")}>Application</button>
+          {run.artifacts.filter(a => a.media_type.includes("json")).map(a =>
+            <button key={a.id} aria-pressed={report?.id === a.id} onClick={() => select(a.id)}>
+              {reportNames[a.type] ?? title(a.type)}
+            </button>)}
+        </nav>
+        {report && <Report key={report.id} file={report}/>}
+        <div hidden={!!report}>
+          {ready && preview && (run.status === "succeeded" ? <SavedApp run={run} preview={preview}/> :
+            <PreviewPanel preview={preview}/>)}
+          {!ready && !busy && <p className="live-error">No application preview is available for this build.</p>}
+        </div>
+        <details key={ready ? "done" : "pending"} open={!ready && !report} className="live-agents">
+          <summary>Agent activity <ChevronDown size={18}/></summary>
+          {run.agents.map((agent,index) => <div key={agent.agent}>
+            <span>{agent.status === "succeeded" ? <Check size={16}/> : String(index + 1).padStart(2,"0")}</span>
+            <strong>{agent.agent === "qa" ? "QA" : title(agent.agent)}</strong>
+            <p>{agent.message}</p>
+            <small>{agent.status}</small>
+          </div>)}
+        </details>
+      </>}
     </main>
   </div>;
+}
+
+const reportNames: Record<string,string> = {
+  research_report: "Market research", business_strategy: "Strategy",
+  product_requirements: "Product brief", qa_report: "QA results"
+};
+function title(key: string) {
+  return key.replaceAll("_"," ").replace(/^./, letter => letter.toUpperCase());
+}
+
+function Report({file, saved}: {file: {type: string; download_path: string}; saved?: boolean}) {
+  const [content, setContent] = useState<Record<string,unknown>>();
+  const [failed, setFailed] = useState(false);
+  const url = saved ? file.download_path : new URL(file.download_path, apiOrigin()).href;
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(url, {signal: controller.signal}).then(async response => {
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error();
+      setContent(data);
+    }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [url]);
+  return <article className="live-report">
+    <header><h2>{reportNames[file.type] ?? title(file.type)}</h2>{!saved && <a href={url}><ArrowDownToLine size={15}/> Download</a>}</header>
+    {failed ? <p role="alert">Could not read the report. Please reload the page.</p> :
+      !content ? <p role="status">Opening report…</p> : <>
+        {["research_report","business_strategy"].includes(file.type) && <p>AI-generated market hypotheses. These claims have not been independently verified.</p>}
+        {Object.entries(content).map(([key,value]) => {
+          if (key === "evidence_status" || !value || (Array.isArray(value) && !value.length)) return null;
+          return <section key={key}><h3>{title(key)}</h3>
+            {Array.isArray(value) ? <ul>{value.map((item,i) => {
+              if (typeof item === "string") return <li key={i}>{item}</li>;
+              if (typeof item?.evidence !== "string" || typeof item.name !== "string") return null;
+              return <li key={i}><strong>{title(item.name)} · {item.passed ? "Passed" : "Failed"}</strong><p>{item.evidence}</p></li>;
+            })}</ul> : typeof value === "string" && <p>{value}</p>}
+          </section>;
+        })}
+      </>}
+  </article>;
 }
