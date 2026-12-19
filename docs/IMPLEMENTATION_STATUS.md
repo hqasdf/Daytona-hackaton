@@ -247,6 +247,11 @@ using the HTML and dynamic templates as context. If the request fails or the res
 fails basic stylesheet checks, the original styles remain. This adds up to 75 seconds
 and additional Qwen usage. Interactions are in-memory and reset on refresh.
 
+Generated source is checked for external HTTP links. With Node.js on the backend PATH,
+the generator also parses app.js via node --check without executing the script.
+A failed check requests one correction before rejecting the result. This is a static
+check only. Verify the main workflow in the browser before presenting a demo.
+
 ## Roadmap
 
 | Stage | Description | Status |

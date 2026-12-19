@@ -1,6 +1,10 @@
 """Generate small static prototypes. Only the sandbox may run their contents."""
 
+import asyncio
 import json
+import re
+import shutil
+import subprocess
 from html.parser import HTMLParser
 from typing import ClassVar, Literal, Self
 
@@ -92,6 +96,24 @@ class DeveloperInput(Contract):
         return self
 
 
+def check_browser_source(files: dict[str, bytes]) -> None:
+    for content in files.values():
+        if re.search(rb"https?://(?!www\.w3\.org/2000/svg\b)", content, re.I):
+            raise ValueError("Bundle artwork as inline SVG. External URLs are not supported.")
+    node = shutil.which("node")
+    if node:
+        # Parse stdin only. Never evaluate or import generated JavaScript.
+        try:
+            check = subprocess.run(
+                [node, "--check", "--input-type=commonjs"], input=files["app.js"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            raise ValueError("JavaScript syntax check unavailable.") from None
+        if check.returncode:
+            raise ValueError("Invalid JavaScript syntax.")
+
+
 class StyleSheet(Contract):
     css: str = Field(min_length=1, max_length=32_000)
 
@@ -120,6 +142,8 @@ Design the first screen around the most useful action and visible result. Create
 distinctive brand mark and custom inline SVG artwork or meaningful interactive graphics.
 For visual catalogues, illustrate each item with distinct recognizable details in a
 coherent style. Avoid emoji substitutes, placeholder imagery and generic hero banners.
+Never include HTTP URLs or image links anywhere. Draw food with inline SVG paths and
+shapes. Use simple names without apostrophes in JS strings. Verify matching quotes.
 Give dynamic and static elements descriptive CSS classes, including active/disabled states.
 Use accessible labels, keyboard-friendly controls and clearly labelled sample data.
 Return exactly three files with their full content, each once. In index.html include
@@ -137,6 +161,15 @@ files again, without Markdown fences, patch syntax or claims about having run te
 
     async def run(self, data: DeveloperInput) -> LLMResult[SourceManifest]:
         result = await super().run(data)
+        try:
+            await asyncio.to_thread(check_browser_source, result.content.as_files())
+        except ValueError as error:
+            if data.repair:
+                raise ProviderError("INVALID_OUTPUT", str(error)) from None
+            return await self.run(DeveloperInput(
+                spec=data.spec, previous=result.content,
+                repair=RepairRequest(instructions=[str(error)], logs="Static validation failed."),
+            ))
         if data.repair:
             return result
         # The visual pass sees dynamically rendered markup but cannot rewrite behavior.
