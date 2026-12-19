@@ -4,9 +4,9 @@
 
 Hosted builds require a private team code. Download your source ZIP before closing the tab. See [remote setup](deployment/README.md).
 
-StartupOS is an autonomous AI startup development workspace in development.
+Bizmaker turns a startup idea into a browser prototype and four reports.
 
-Stage 0 provides a Next.js and FastAPI foundation with a local health check. Future stages will add research, product planning, application generation and isolated execution.
+Five Qwen agents plan the work, propose market hypotheses, specify the product, generate source files and review verification evidence. Daytona runs the prototype in an isolated sandbox.
 
 ## Prerequisites
 
@@ -32,7 +32,7 @@ cd ..
 
 If Python 3.13 is unavailable, run `uv python install 3.13` before syncing.
 
-Use the root `.env` for backend configuration. Operating-system environment variables override file values. Leave provider credentials blank during Stage 0. The frontend uses `http://localhost:8000` by default. To override it, create `frontend/.env.local` containing only the public API origin:
+Use the root `.env` for backend configuration. Operating-system environment variables override file values. Set QWEN_API_KEY and DAYTONA_API_KEY for live builds. The frontend uses `http://localhost:8000` by default. To override it, create `frontend/.env.local` containing only the public API origin:
 
 ```dotenv
 NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
@@ -79,12 +79,12 @@ uv run --locked python -m unittest discover -s tests -v
 
 ## Collaboration
 
-After the Stage 0 foundation commit is authorized and shared on the team base branch (currently `stage-0`), each developer should clone or fetch that base and work on a dedicated branch.
+Work on dedicated feature branches and review changes before merging into main.
 
 - Fetch the shared base: `git fetch origin`
 - Frontend owner: `git switch -c feature/frontend-foundation origin/stage-0`
 - Backend owner: `git switch -c feature/backend-foundation origin/stage-0`
 
-Alternatively, create separate worktrees after the initial commit. Keep changes in the assigned service and coordinate shared API contract changes. Review the Stage 0 code and lockfiles before creating the first commit.
+Alternatively, create separate worktrees after the initial commit. Keep changes in the assigned service and coordinate shared API contract changes.
 
 See [architecture](docs/ARCHITECTURE.md), [API contract](docs/API_CONTRACT.md), [implementation status](docs/IMPLEMENTATION_STATUS.md) and [development instructions](AGENTS.md).
