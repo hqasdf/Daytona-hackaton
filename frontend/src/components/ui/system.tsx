@@ -4,7 +4,7 @@ import {
   Layers3, LoaderCircle, Network, Search, ShieldCheck, TriangleAlert,
 } from "lucide-react";
 import { agentDefinitions } from "@/lib/mock-fixtures";
-import type { AgentName, AgentStatus, RunStatus } from "@/lib/types";
+import type { AgentName, AgentStatus, Mode, RunStatus } from "@/lib/types";
 
 export const agentIcons = {
   manager: Network, research: Search, product: Layers3, developer: Code2, qa: ShieldCheck,
@@ -32,6 +32,9 @@ export function Button({ children, className = "", variant = "secondary", ...pro
 }
 export function DemoBadge({ className = "" }: { className?: string }) {
   return <span className={`demo-badge ${className}`}><span className="demo-dot" />Demo mode</span>;
+}
+export function ModeBadge({ mode }: { mode: Mode }) {
+  return mode === "mock" ? <DemoBadge /> : <span className="demo-badge live-badge"><span className="demo-dot" />Live mode</span>;
 }
 export function Panel({ title, description, action, children, className = "" }: { title?: string; description?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return <section className={`panel ${className}`}>
