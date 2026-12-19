@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CircleCheck, Code2, FileText, GitBranch, ShieldCheck } from "lucide-react";
-import { Brand, DemoBadge } from "@/components/ui/system";
+import { Brand } from "@/components/ui/system";
 import { IdeaForm } from "@/components/idea-form";
 
 const steps = [
@@ -11,10 +11,10 @@ const steps = [
 ];
 export default function Home() {
   return <div className="landing-page">
-    <header className="landing-header"><Link href="/" aria-label="StartupOS home"><Brand /></Link><div className="landing-nav"><DemoBadge /><Link href="/workspace" className="button button-secondary">Open workspace <ArrowRight size={15} /></Link></div></header>
+    <header className="landing-header"><Link href="/" aria-label="StartupOS home"><Brand /></Link><div className="landing-nav"><Link href="/workspace" className="button button-secondary">Sample workspace <ArrowRight size={15} /></Link></div></header>
     <main className="landing-main">
       <section className="landing-hero">
-        <div className="hero-copy"><span className="hero-kicker"><span className="demo-dot" /> Autonomous startup development</span><h1>From an idea<br />to a working<br /><span>startup.</span></h1><p>Research your market, define your MVP, build a prototype and verify the results in one coordinated workspace.</p><Link href="/workspace" className="button button-secondary hero-demo-link">Explore Mission Control <ArrowRight size={17} /></Link><div className="hero-check"><CircleCheck size={16} /> Explore the complete workflow in demo mode</div></div>
+        <div className="hero-copy"><span className="hero-kicker"><span className="demo-dot" /> Autonomous startup development</span><h1>From an idea<br />to a working<br /><span>startup.</span></h1><p>Research your market, define your MVP, build a prototype and verify the results in one coordinated workspace.</p><Link href="/workspace" className="button button-secondary hero-demo-link">Explore sample workspace <ArrowRight size={17} /></Link><div className="hero-check"><CircleCheck size={16} /> Five agents · Qwen Cloud and Daytona</div></div>
         <div id="idea-form" className="form-card hero-form"><div className="form-card-label"><span className="simple-icon"><GitBranch size={20} /></span><div><h2>Start your project</h2><p>Tell StartupOS what you want to build.</p></div></div><IdeaForm /></div>
       </section>
       <section className="landing-steps" aria-label="StartupOS workflow">{steps.map(({ icon: Icon, title, detail }) => <div className="landing-step" key={title}><Icon size={23} strokeWidth={1.6} /><h2>{title}</h2><p>{detail}</p></div>)}</section>
