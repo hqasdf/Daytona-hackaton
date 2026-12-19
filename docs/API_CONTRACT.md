@@ -1,6 +1,6 @@
 # StartupOS API contract
 
-The local FastAPI backend implements the routes below. Use http://localhost:8000/docs for the running API. The frontend demo still uses fixtures until its live client is wired in.
+The local FastAPI backend implements the routes below. Use http://localhost:8000/docs for the running API. The homepage starts real runs at /live. The /workspace route is a separate sample.
 
 ## Conventions
 
@@ -164,3 +164,10 @@ HTTP failures use the following envelope.
 | 500 | INTERNAL_ERROR |
 
 Error fields omit stack traces, credentials and raw internal exceptions. Field validation details can identify invalid input without echoing secrets.
+
+### Saved application preview
+
+`GET /api/v1/projects/{project_id}/runs/{run_id}/source` returns a JSON object
+with UTF-8 strings keyed by `index.html`, `styles.css` and `app.js` for completed
+successful builds. Unavailable builds return 404. Treat the contents as untrusted.
+Render only in an isolated, opaque-origin sandbox. The signed preview is independent.

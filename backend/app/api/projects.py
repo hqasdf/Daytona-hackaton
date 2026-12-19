@@ -2,10 +2,12 @@
 
 import asyncio
 import json
+from io import BytesIO
 from time import monotonic
 from typing import Annotated
 from urllib.parse import quote
 from uuid import uuid4
+from zipfile import ZipFile
 
 from fastapi import APIRouter, FastAPI, Header, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -99,6 +101,20 @@ def download(request: Request, project_id: str, run_id: str, artifact_id: str):
         "Content-Disposition": "attachment; filename*=UTF-8''" + quote(metadata["name"], safe=""),
         "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
     })
+
+
+@router.get(RUN_PATH + "/source")
+def source(request: Request, project_id: str, run_id: str):
+    store = request.app.state.store
+    run = store.run(project_id, run_id)
+    archive = next((a for a in run["artifacts"] if a["type"] == "source_archive"), None)
+    if not archive or run["status"] != "succeeded":
+        raise HTTPException(404, "No completed application.")
+    _, content = store.download(project_id, run_id, archive["id"])
+    with ZipFile(BytesIO(content)) as bundle:
+        files = {name: bundle.read(name).decode("utf-8")
+                 for name in ("index.html", "styles.css", "app.js")}
+    return JSONResponse(files, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @router.get(RUN_PATH + "/preview")

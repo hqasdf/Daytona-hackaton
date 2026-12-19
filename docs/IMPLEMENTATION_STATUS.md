@@ -237,7 +237,8 @@ the exact archived HTML, CSS and JavaScript after QA. The worker releases the
 sandbox on expiry, failure, cancellation or graceful shutdown. Signed links
 stay in memory for up to five minutes. The source ZIP and QA evidence persist.
 The business report now contains unverified market recommendations. Functional
-QA, automatic repair and wiring the teammate's demonstration UI remain open.
+QA and comprehensive repair remain open. The homepage creates live projects and
+/live polls progress, handles cancellation and displays saved builds and downloads.
 
 ## Generated app design
 
@@ -263,7 +264,7 @@ check only. Verify the main workflow in the browser before presenting a demo.
 | 4 | Multi-agent orchestration | Verified via local API |
 | 5 | Isolated application generation and execution | Live preview verified |
 | 6 | Automated QA and bounded repair | Source and HTTP verified, repair pending |
-| 7 | Complete frontend-backend integration | Pending |
+| 7 | Complete frontend-backend integration | Local live dashboard connected, shared hosting pending |
 | 8 | Enhanced startup business intelligence | Pending |
 | 9 | Testing, security and reliability | Pending |
 | 10 | Demo and presentation preparation | Pending |

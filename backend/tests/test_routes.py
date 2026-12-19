@@ -96,6 +96,33 @@ def test_event_replay_and_artifact_scope(client):
     assert client.get(endpoint, headers={"Last-Event-ID": "-1"}).status_code == 422
 
 
+def test_saved_source_only_for_completed_project(client):
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    store = client.app.state.store
+    project, other = create(client), create(client)
+    run, _ = store.start(project, "saved")
+    rid = run["id"]
+    store.begin(rid)
+    path = f"{PROJECTS}/{project}/runs/{rid}/source"
+    files = {"index.html": "<h1>Lunch</h1>", "styles.css": "body{}", "app.js": "let n=0"}
+    content = BytesIO()
+    with ZipFile(content, "w") as bundle:
+        for name, text in files.items():
+            bundle.writestr(name, text)
+    store.artifact(rid, "source_archive", "app.zip", "application/zip", content.getvalue(), "daytona")
+    assert client.get(path).status_code == 404
+    for task in run["agents"]:
+        store.task(rid, task["agent"], "running", 1, "Started")
+        store.task(rid, task["agent"], "succeeded", 1, "Done")
+    store.finish(rid, "succeeded")
+    assert client.get(path.replace(project, other)).status_code == 404
+    response = client.get(path)
+    assert response.json() == files
+    assert response.headers["cache-control"] == "no-store"
+
+
 def test_worker_lease_blocks_competing_recovery(tmp_path):
     import sqlite3
 

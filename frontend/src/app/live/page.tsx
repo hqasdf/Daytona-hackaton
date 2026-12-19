@@ -4,8 +4,38 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AgentIcon, Brand, Button, PageHeading, Panel, StatusBadge } from "@/components/ui/system";
 import { PreviewPanel } from "@/components/workspace/preview-panel";
-import { apiOrigin, projectApi } from "@/lib/api";
+import { apiOrigin, projectApi, runPath } from "@/lib/api";
 import type { Run, Preview } from "@/lib/types";
+
+function SavedApp({run, preview}: {run: Run; preview: Preview}) {
+  const [documentText, setDocumentText] = useState("");
+  const [revision, setRevision] = useState(0);
+  const path = runPath(run.project_id, run.id) + "/source";
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(new URL(path, apiOrigin()), {signal: controller.signal}).then(async response => {
+      if (!response.ok) return;
+      const files = await response.json();
+      const policy = "default-src 'none'; style-src data: 'unsafe-inline'; script-src data:; img-src data:; base-uri 'none'; form-action 'none'";
+      const html = files["index.html"]
+        .replace(/(<link\b[^>]*?href\s*=\s*["']?)(?:\.\/)?styles\.css/gi,
+          (_: string, prefix: string) => prefix + "data:text/css;charset=utf-8," + encodeURIComponent(files["styles.css"]).replaceAll("'", "%27"))
+        .replace(/(<script\b[^>]*?src\s*=\s*["']?)(?:\.\/)?app\.js/gi,
+          (_: string, prefix: string) => prefix + "data:text/javascript;charset=utf-8," + encodeURIComponent(files["app.js"]).replaceAll("'", "%27"));
+      setDocumentText(`<!doctype html><meta http-equiv="Content-Security-Policy" content="${policy}">${html}`);
+    }).catch(() => {}); // The signed preview remains available if the archive cannot load.
+    return () => controller.abort();
+  }, [path]);
+  if (!documentText) return <PreviewPanel preview={preview}/>;
+  return <div className="preview-panel saved-build">
+    <div className="preview-browser"><span>Saved build · isolated preview</span>
+      <button type="button" onClick={() => setRevision(v => v + 1)}>Restart app</button>
+      {preview.status === "available" && preview.url?.startsWith("https://") &&
+        <a href={preview.url} target="_blank" rel="noopener noreferrer">Open Daytona ↗</a>}
+    </div>
+    <iframe key={revision} sandbox="allow-scripts" referrerPolicy="no-referrer" title="Saved application" srcDoc={documentText}/>
+  </div>;
+}
 
 export default function Live() {
   const [run, setRun] = useState<Run>();
@@ -43,7 +73,8 @@ export default function Live() {
     <main className="workspace-content" style={{maxWidth:1100,margin:"auto"}}>
       <PageHeading title={name} description={run ? "Qwen Cloud · Daytona · " + (run.progress_percent ?? 0) + "%" : "Connecting…"} action={run && <StatusBadge status={run.status} />} />
       {(error || run?.error) && <p role="alert">{error || run?.error?.message}</p>}
-      {preview && <PreviewPanel preview={preview} compact={preview.status !== "available"} />}
+      {preview && (run?.status === "succeeded" ? <SavedApp run={run} preview={preview}/> :
+        <PreviewPanel preview={preview} compact={preview.status !== "available"} />)}
       {run && <Panel title="Agent activity" action={["queued","running"].includes(run.status) && <Button onClick={() => projectApi.cancel(run.project_id,run.id).then(setRun).catch(() => setError("Cancellation failed."))}>Cancel build</Button>}>
         {run.agents.map(a => <div className="status-summary" key={a.agent}><AgentIcon agent={a.agent}/><div><h3 style={{textTransform:"capitalize"}}>{a.agent}</h3><p>{a.message}</p></div><StatusBadge status={a.status}/></div>)}
       </Panel>}

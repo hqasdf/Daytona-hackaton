@@ -43,13 +43,19 @@ class Agent[Input: Contract, Output: Contract]:
         try:
             result = await self.provider.generate(request, self.output_type)
         except ProviderError as error:
-            if error.code != "INVALID_OUTPUT":
+            truncated = error.code == "INCOMPLETE_OUTPUT" and self.role == "developer"
+            if error.code != "INVALID_OUTPUT" and not truncated:
                 raise
             # Retry the schema once without feeding a malformed response back to the model.
-            retry = request.model_copy(update={
-                "system": system + " Your last answer failed validation. Check field types, "
-                "required fields, list lengths and JSON escaping before answering."
-            })
+            correction = (
+                " Your answer was truncated. Keep the core workflow intact. Use a shared "
+                "render function and compact SVG symbols, omit comments and repeated markup, "
+                "and fit all three files in 4000 tokens."
+                if truncated else
+                " Your last answer failed validation. Check field types, required fields, "
+                "list lengths and JSON escaping before answering."
+            )
+            retry = request.model_copy(update={"system": system + correction})
             result = await self.provider.generate(retry, self.output_type)
         try:
             content = self.finalize(data, result.content)
